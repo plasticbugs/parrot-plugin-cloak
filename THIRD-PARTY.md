@@ -34,7 +34,7 @@ The zip reader in `src/starwars/swzip.c` follows RFC 1951 and the method of
 zlib's `contrib/puff` by Mark Adler (zlib license). It was written afresh,
 for the cart's Star Wars plugin.
 
-Cloak & Dagger is a trademark of its owner. Parrot Cart isn't connected with
-them. This plugin doesn't include any game ROMs.
+Cloak & Dagger is a trademark of its owner. This plugin isn't made or
+approved by them. It doesn't include any game ROMs.
 
 The 8x8 screen font's letter shapes come from the 1982 arcade game Mr. Do!
