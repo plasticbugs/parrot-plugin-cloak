@@ -38,7 +38,7 @@ Colors are the nearest of the ColecoVision's 15. Each run of eight pixels can on
 
 The two sound chips play through the ColecoVision's sound chip as 5,962 samples a second.
 
-The high scores are saved as `cloak.nv` in the same folder as the set when you press RESET to go back to the menu. The file is the same as MAME's `nvram/cloak/nvram`, so you can copy it either way.
+The high scores are saved as `cloak.nv` in the same folder as the set when you press RESET to go back to the menu. Versions before 0.1.9 kept them in `/CLOAK/CLOAK.NV`, which is the same file while the set is in `/CLOAK`. If you move the set, move that file with it as `cloak.nv`. The file is the same as MAME's `nvram/cloak/nvram`, so you can copy it either way.
 
 ## Credits
 
