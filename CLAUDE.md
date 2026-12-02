@@ -35,6 +35,14 @@ authors).
 - `RELEASE_NOTES.md`: the notes for the next release.
 - `tools/ci/`: the CI's setup script, and `cvpinfo.py`, which reads a .CVP's
   header.
+- `lib/dips/`, `tools/mkdips.py`: the starter kit's settings page, copied in.
+  `src/cloak/cloak_dips.h` is mkdips.py's output for MAME's DIP switches
+  plus a port added by hand for the game's NVRAM options (`clopts.h`); its
+  header says how, and running mkdips.py again drops it. `cl_restart()`
+  starts the board again after a change without decoding the graphics.
+- `test/run.sh`: the plugin on the kit's model of the console, then MAME
+  (README's Tests). `test/clboot.c` checks the restart against a cold start;
+  `test/host/` has the SDK parts the kit's model lacks.
 
 ## Build
 

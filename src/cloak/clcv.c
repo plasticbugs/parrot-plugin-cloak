@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "cldac3.h"
+#include "font8.h"
 
 // ---- lists (qbcv.c's, from gbkernel.asm's costs) ---------------------------------
 #define FRAME_T    (262 * 228)
@@ -558,6 +559,32 @@ void clcv_canvas(clcv_t *e, const uint8_t *px) {
         }
     e->bands = ~0u;
     e->stats.pictures++;
+    e->dirty = true;
+}
+
+void clcv_restart(clcv_t *e) {
+    e->fresh = false;
+    e->pic_valid = false;
+    e->row_next = 0;
+    memset(e->pending, 0, sizeof e->pending);
+}
+
+void clcv_text(clcv_t *e, int col, int row, const char *s, uint8_t color) {
+    if (row < 0 || row >= CLCV_H / 8) return;
+    for (; *s && col < CLCV_W / 8; s++, col++) {
+        int ch = (unsigned char)*s;
+        if (ch >= 'a' && ch <= 'z') ch -= 32;
+        if (ch < 32 || ch > 95) ch = '?';
+        if (col < 0) continue;
+        const uint8_t *g = font8[ch - 32];
+        for (int i = 0; i < 8; i++) {
+            unsigned a = run_at(row * 8 + i, col);
+            e->want_pat[a] = g[i];
+            e->want_col[a] = (uint8_t)(color << 4 | BLACK);
+        }
+    }
+    e->bands |= 1u << row;
+    e->pic_valid = false;
     e->dirty = true;
 }
 

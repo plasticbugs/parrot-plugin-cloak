@@ -1384,6 +1384,11 @@ static CL_HOT void board_reset(void) {         // every device's reset, in MAME'
 void cl_init(const cl_roms_t *r) {
 	roms = r;
 	gfx_init();                         // first: the cart keeps the ROMs it reads in cl_bm's room
+	cl_restart();
+}
+
+// the rest of a power on (cl.h): all but the characters' and sprites' decoding
+void cl_restart(void) {
 	for (int i = 0; i < TM_COUNT; i++) tm[i] = (tmr_t){ AT_NEVER, 0, 0 };
 	tm_seq = 0;
 	tm_head = -2;

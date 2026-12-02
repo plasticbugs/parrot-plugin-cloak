@@ -44,8 +44,10 @@ set(CMAKE_CXX_COMPILER_LAUNCHER ${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${BUIL
 
 # the plugin's code (the cart's firmware/revc/cloak/, with plugin/ beside it)
 set(S ${CMAKE_CURRENT_LIST_DIR}/src/cloak)
+# the kit's lib/ (lib/dips: the settings page), copied here
+set(PARROTCART_DIR ${CMAKE_CURRENT_LIST_DIR})
 
-set(OURS ${S}/cloak.c ${S}/cl.c ${S}/m6502.c ${S}/clcv.c ${S}/clrun.c ${S}/clcard.c ${S}/clroms.c ${CMAKE_CURRENT_LIST_DIR}/src/starwars/swzip.c)
+set(OURS ${S}/cloak.c ${S}/cl.c ${S}/m6502.c ${S}/clcv.c ${S}/clrun.c ${S}/clcard.c ${S}/clroms.c ${S}/clopts.c ${CMAKE_CURRENT_LIST_DIR}/src/starwars/swzip.c)
 set_source_files_properties(${OURS} PROPERTIES COMPILE_OPTIONS "-Wall;-Wno-unused-function;-fstack-usage")
 # the emulation's state is many small statics: in one section each, every
 # use needs a separate address loaded, so not
@@ -56,14 +58,15 @@ set_source_files_properties(${S}/cl.c PROPERTIES COMPILE_OPTIONS
 # no tracing
 set_source_files_properties(${S}/m6502.c PROPERTIES COMPILE_OPTIONS
                             "-Wall;-Wno-unused-function;-fstack-usage;-fno-data-sections;-fno-gcse;-fno-tree-pre;-fno-code-hoisting;-freorder-blocks-algorithm=simple;-DM65_NO_TRACE")
-# the card's code runs once, at the start: built for size
-set_source_files_properties(${S}/clcard.c ${S}/clroms.c ${CMAKE_CURRENT_LIST_DIR}/src/starwars/swzip.c PROPERTIES COMPILE_OPTIONS
+# the card's code runs once, at the start, and the settings' when they change: built for size
+set_source_files_properties(${S}/clcard.c ${S}/clroms.c ${S}/clopts.c ${CMAKE_CURRENT_LIST_DIR}/src/starwars/swzip.c PROPERTIES COMPILE_OPTIONS
                             "-Wall;-Wno-unused-function;-fstack-usage;-Os")
 set_source_files_properties(${PARROTCART_SDK}/sdplayer/fsro.c PROPERTIES COMPILE_OPTIONS "-Os")
 
-add_executable(cloak ${OURS} ${PARROTCART_SDK}/midihello/vdp.c)
+add_executable(cloak ${OURS} ${PARROTCART_SDK}/midihello/vdp.c
+               ${PARROTCART_DIR}/lib/dips/dips.c ${PARROTCART_DIR}/lib/dips/dipscard.c)
 target_include_directories(cloak PRIVATE ${S} ${PARROTCART_SDK}/midihello
-                           ${PARROTCART_SDK}/sdk)
+                           ${PARROTCART_SDK}/sdk ${PARROTCART_DIR}/lib)
 # the sound's bins: a list takes 100 (and the lead's few)
 # core 0's stack: all of scratch Y (4K; a list goes 2.2K deep, test/armcount.sh);
 # core 1's as before (scratch X also holds its bus loop)
@@ -75,5 +78,5 @@ cvsd_use(cloak)
 cvpad_use(cloak)                            # USB game pads: the port is a host
 pico_enable_stdio_usb(cloak 0)
 pico_enable_stdio_uart(cloak 0)
-cvcart_plugin(cloak ID parrotcart.cloak NAME "Cloak & Dagger" VERSION 0.1.9 BY "Parrot Cart"
-              NEEDS /ARCADE/cloak.zip USES usb-host ICON src/cloak/cloak_icon.txt FILE CLOAK.CVP README CART-README.md XIP)
+cvcart_plugin(cloak ID parrotcart.cloak NAME "Cloak & Dagger" VERSION 0.1.10 BY "Parrot Cart"
+              NEEDS /ARCADE/cloak.zip USES usb-host dips ICON src/cloak/cloak_icon.txt FILE CLOAK.CVP README CART-README.md XIP)

@@ -1,3 +1,7 @@
+0.1.10-dips (a test build, not a release):
+
+- Keypad 3, or a USB pad's Home button, opens the game's settings: lives, extra lives, free games, difficulty and coins. They're kept in `cloak.dip` next to the set, and the game's own ones in `cloak.nv` too. A change starts the game again with your high scores kept.
+
 Changes since 0.1.6:
 
 - Your MAME set can go anywhere on the card now. With cart firmware 1.11 or later, the cart looks for `/ARCADE/cloak.zip`, and if it isn't there it asks you to pick the set once and remembers where it is. With older firmware it looks only in `/ARCADE`, `/CLOAK` and `/CLOAK.ZIP`.

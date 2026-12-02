@@ -131,6 +131,18 @@ void clcv_vblank(clcv_t *e);
 bool clcv_picture(clcv_t *e);
 // a new picture: 256 x 192 pixels, a TMS9918 color each (1-15); for messages
 void clcv_canvas(clcv_t *e, const uint8_t *px);
+// text in the 8x8 font (font8.h), straight into the picture wanted: at
+// column col and row row of the screen's 32 x 24 characters, color on
+// black. For the settings page, which comes while the game runs, when the
+// board's bitmaps (a message's canvas) are the game's. The next picture of
+// the board's is made whole again.
+void clcv_text(clcv_t *e, int col, int row, const char *s, uint8_t color);
+// the board has started again (cl_restart(), after the settings page): its
+// next picture is made whole, from the top, as after clcv_init(). (Carried on
+// from the row the last picture got to, the first lines made would be the
+// bottom's, in the pens the board starts with, MAME's rainbow, a few frames
+// before the game sets its own.)
+void clcv_restart(clcv_t *e);
 // room the plugin may use before cl_init (a message's canvas, the card's
 // reads): the board's bitmaps, which cl_init clears
 uint8_t *clcv_scratch(size_t *n);

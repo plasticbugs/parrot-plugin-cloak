@@ -46,6 +46,10 @@ extern uint32_t cl_unsupported;        // bits: what the game did that this does
 extern uint32_t cl_rgb[64];             // the palette as MAME's pens (0xRRGGBB)
 
 void cl_init(const cl_roms_t *r);       // power on; cl_nvram is kept as it is (the card's file)
+// power on again (the cart's settings page, after a change): all cl_init
+// does but decode the characters and the sprites, so their ROMs aren't read
+// again (the cart's were in cl_bm's room, cleared since). cl_nvram kept.
+void cl_restart(void);
 bool cl_frame(void);                    // run to the next VBLANK; false if the watchdog reset the board
 uint32_t cl_run_to(uint64_t until);     // run to the master's cycle until: the VBLANKs passed
 uint64_t cl_time(void);                 // the board's time, in master cycles
