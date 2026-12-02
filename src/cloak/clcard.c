@@ -89,36 +89,87 @@ static void take(fs_t *fs, const fs_file_t *f, uint8_t *buf, uint32_t max, void 
     take_zip(fs, n, buf, max, tick, found);
 }
 
+static fs_dir_t dir;                    // (too big for the stack)
+static char where[256 + sizeof "/" CLCARD_NV];  // a folder, then the save in it
+
+// path's folder (to its last /) in where, "/" for the top folder: its
+// length, or -1 if it's too long
+static int folder_of(const char *path) {
+    const char *slash = path ? strrchr(path, '/') : NULL;
+    if (!slash || slash - path >= 256) return -1;
+    int len = (int)(slash - path);
+    memcpy(where, path, (size_t)len);
+    if (!len) where[len++] = '/';
+    where[len] = 0;
+    return len;
+}
+
+// every file in the folder home but the one whose first cluster is skip (0: none)
 // (each file as the listing comes to it: a listing keeps its place through
 // a file's reads, fsro.h; fs_dir_next gives 1 for each entry)
-uint32_t clcard_load_roms(fs_t *fs, uint8_t *buf, uint32_t max, void (*tick)(void)) {
-    static fs_dir_t dir;                // (too big for the stack)
-    uint32_t found = 0;
+static uint32_t take_folder(fs_t *fs, const char *home, uint32_t skip, uint8_t *buf, uint32_t max, void (*tick)(void),
+                            uint32_t found) {
     fs_file_t e;
-    if (fs_dir_open_path(fs, &dir, CLCARD_HOME) == FS_OK)
-        while (found != CLROMS_ALL && fs_dir_next(fs, &dir, &e) == 1) take(fs, &e, buf, max, tick, &found);
+    if (found != CLROMS_ALL && fs_dir_open_path(fs, &dir, home) == FS_OK)
+        while (found != CLROMS_ALL && fs_dir_next(fs, &dir, &e) == 1)
+            if (!skip || e.first_clus != skip) take(fs, &e, buf, max, tick, &found);
+    return found;
+}
+
+uint32_t clcard_load_roms(fs_t *fs, uint8_t *buf, uint32_t max, void (*tick)(void)) {
+    uint32_t found = take_folder(fs, CLCARD_HOME, 0, buf, max, tick, 0);
+    fs_file_t e;
     if (found != CLROMS_ALL && fs_find(fs, CLCARD_ZIP, &e) == FS_OK) take(fs, &e, buf, max, tick, &found);
     return found;
 }
 
-bool clcard_nv_load(fs_t *fs) {
+// path's file f, then the rest of its folder
+static uint32_t take_here(fs_t *fs, const char *path, const fs_file_t *f, uint8_t *buf, uint32_t max,
+                          void (*tick)(void), uint32_t found) {
+    take(fs, f, buf, max, tick, &found);
+    return folder_of(path) < 0 ? found : take_folder(fs, where, f->first_clus, buf, max, tick, found);
+}
+
+uint32_t clcard_load_need(fs_t *fs, const char *path, const fs_file_t *f, const char *dflt, uint8_t *buf, uint32_t max,
+                          void (*tick)(void), const char **set) {
+    uint32_t found = 0;
+    fs_file_t e;
+    *set = NULL;
+    if (path) {
+        found = take_here(fs, path, f, buf, max, tick, found);
+        *set = path;
+        return found;
+    }
+    if (dflt && fs_find(fs, dflt, &e) == FS_OK && !e.is_dir) found = take_here(fs, dflt, &e, buf, max, tick, found);
+    if (found == CLROMS_ALL) *set = dflt;
+    found = take_folder(fs, CLCARD_HOME, 0, buf, max, tick, found);
+    if (!*set && found == CLROMS_ALL) *set = CLCARD_HOME "/";
+    if (found != CLROMS_ALL && fs_find(fs, CLCARD_ZIP, &e) == FS_OK) take(fs, &e, buf, max, tick, &found);
+    if (!*set && found == CLROMS_ALL) *set = CLCARD_ZIP;
+    return found;
+}
+
+bool clcard_nv_load(fs_t *fs, const char *set) {
     fs_file_t f;
     static uint8_t nv[sizeof cl_nvram];
-    if (fs_find(fs, CLCARD_HOME "/" CLCARD_NV, &f) != FS_OK || f.is_dir || f.size != sizeof cl_nvram ||
+    int n = folder_of(set);
+    if (n < 0) return false;
+    memcpy(where + n, "/" CLCARD_NV, sizeof "/" CLCARD_NV);
+    if (fs_find(fs, where, &f) != FS_OK || f.is_dir || f.size != sizeof cl_nvram ||
         fs_open(fs, &f) != FS_OK || !read_at(fs, 0, nv, sizeof nv, 0))
         return false;
     memcpy(cl_nvram, nv, sizeof nv);
     return true;
 }
 
-bool clcard_nv_save(fs_t *fs) {
+bool clcard_nv_save(fs_t *fs, const char *set) {
     static const char nm[] = CLCARD_NV;
     uint16_t name[sizeof nm];
     int n = 0;
     for (; nm[n]; n++) name[n] = (uint16_t)nm[n];
     fs_file_t f;
     bool made;
-    if (fs_create(fs, CLCARD_HOME, name, n, sizeof cl_nvram, &f, &made) != FS_OK || f.is_dir ||
+    if (folder_of(set) < 0 || fs_create(fs, where, name, n, sizeof cl_nvram, &f, &made) != FS_OK || f.is_dir ||
         f.size != sizeof cl_nvram || fs_open(fs, &f) != FS_OK)
         return false;
     _Static_assert(sizeof cl_nvram == 512, "the NVRAM is a sector");

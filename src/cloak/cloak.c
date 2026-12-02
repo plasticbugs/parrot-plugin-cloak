@@ -16,10 +16,13 @@
 // the console wants it makes the console run the last one again (its sound
 // once more) and puts the game a list behind. The note counts those.
 //
-// The ROMs (MAME's "cloak" set) are read from the card's /CLOAK folder,
-// loose or zipped, or from /CLOAK.ZIP, each known by its size and CRC-32.
-// The game's NVRAM (its high scores and settings) is /CLOAK/CLOAK.NV, the
-// same bytes as MAME's nvram/cloak/nvram, saved on the way back to the menu.
+// The ROMs (MAME's "cloak" set) are read from the file the menu found for
+// the plugin's need (NEEDS /ARCADE/cloak.zip, firmware 1.11) and the rest
+// of its folder, or under an older menu from /ARCADE, the card's /CLOAK
+// folder or /CLOAK.ZIP, loose or zipped, each known by its size and CRC-32.
+// The game's NVRAM (its high scores and settings) is cloak.nv next to the
+// set, the same bytes as MAME's nvram/cloak/nvram, saved on the way back
+// to the menu.
 //
 // Controls (../clpad.h): the joystick moves, and with the left fire button
 // held it fires that way; the right fire button is the igniter; keypad * or
@@ -61,6 +64,7 @@ static bool list_pending;                   // built, not published yet
 static uint32_t seen_frames;
 static fs_t fs;
 static bool card_ok, game_on;
+static const char *set_at;                  // the file the set was read from (clcard_load_need), for the save
 static uint32_t nv_crc;                     // the NVRAM as it was read (or made)
 static uint8_t *scratch;                    // clcv's room before the game: a message's canvas, the card's reads
 static size_t scratch_n;
@@ -142,8 +146,8 @@ static void going_back(void) {
     if (!card_ok || !game_on || cl_crc32(0, cl_nvram, sizeof cl_nvram) == nv_crc) return;
     watchdog_update();
     fs_set_writer(&fs, cvsd_write);
-    if (clcard_nv_save(&fs)) cvf_note(GAME ": scores saved");
-    else cvf_note(GAME ": scores not saved (/CLOAK?)");
+    if (clcard_nv_save(&fs, set_at)) cvf_note(GAME ": scores saved");
+    else cvf_note(GAME ": scores not saved");
     watchdog_update();
 }
 
@@ -199,7 +203,7 @@ int main(void) {
     cvpad_init();
     clcv_init(&enc);
     scratch = clcv_scratch(&scratch_n);
-    message("LOOKING FOR THE ROMS", "IN " CLCARD_HOME " ON THE CARD", NULL, NULL);
+    message("LOOKING FOR THE ROMS", "ON THE CARD", NULL, NULL);
     serve_for(OPEN_US);
 
     if (!cvsd_card_in() || !cvsd_init()) fail(cvsd_card_in() ? "THE CARD DIDN'T ANSWER" : "NO CARD IN THE SLOT", NULL, NULL, GAME ": no card");
@@ -211,7 +215,10 @@ int main(void) {
     // before them (over the canvas, whose last 768 bytes, its dirty marks,
     // are under the characters: it is done with once its list is made)
     cl_rom_gfx = scratch + scratch_n - CLROMS_GFX_SIZE;
-    uint32_t found = clcard_load_roms(&fs, scratch, (uint32_t)scratch_n - CLROMS_GFX_SIZE, card_tick);
+    fs_file_t need;
+    const char *need_path = cvsd_need(0, &need);    // where the menu found the set (NULL: an older menu)
+    uint32_t found = clcard_load_need(&fs, need_path, &need, CVPLUGIN_NEED0, scratch,
+                                      (uint32_t)scratch_n - CLROMS_GFX_SIZE, card_tick, &set_at);
     cvd_stage(3);
     if (found != CLROMS_ALL) {
         int missing = 0;
@@ -224,10 +231,14 @@ int main(void) {
         for (char *c = l2; *c; c++)
             if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 'a' + 'A');
         snprintf(note, sizeof note, GAME ": %d of %d ROMs missing", missing, CL_ROM_FILES);
-        fail("PUT MAME'S CLOAK ROMS, OR", "CLOAK.ZIP, IN " CLCARD_HOME, l2, note);
+        if (need_path) {                // the set the menu gave: it asks for another next time
+            cvsd_need_bad(0);
+            fail("THAT ISN'T CLOAK & DAGGER'S SET", "PICK IT AGAIN NEXT TIME", l2, note);
+        }
+        fail("PUT MAME'S CLOAK.ZIP", "IN /ARCADE ON THE CARD", l2, note);
     }
     memset(cl_nvram, 0, sizeof cl_nvram);           // MAME's start without a file (DEFAULT_ALL_0)
-    clcard_nv_load(&fs);
+    clcard_nv_load(&fs, set_at);
     nv_crc = cl_crc32(0, cl_nvram, sizeof cl_nvram);
     clroms_roms(&roms);
     cl_init(&roms);

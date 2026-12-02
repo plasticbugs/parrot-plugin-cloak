@@ -5,7 +5,7 @@ This plugin plays Atari's 1983 Cloak & Dagger arcade game on the ColecoVision. I
 ## Setup
 
 1. Copy `CLOAK.CVP` into the `/PLUGINS` folder on the card.
-2. Make a folder named `/CLOAK` and put MAME's `cloak.zip` in it as it is, or the files from it loose. You can also put the zip in the card's top folder as `/CLOAK.ZIP`, but then the high scores aren't saved. Saving them needs the `/CLOAK` folder.
+2. Put MAME's `cloak.zip` anywhere on the card, as it is, or the files from it loose. The cart looks for `/ARCADE/cloak.zip` first. If it isn't there, the cart asks you to pick it the first time and remembers where it is. For loose files, pick any one of them. Cart firmware older than 1.11 looks only in `/ARCADE`, `/CLOAK` and `/CLOAK.ZIP`.
 3. Start Cloak & Dagger from the Plugins page in the menu.
 
 The files can have any names, because the plugin knows each ROM by its size and contents. If a ROM is missing, the screen names it.
@@ -38,7 +38,7 @@ Colors are the nearest of the ColecoVision's 15. Each run of eight pixels can on
 
 The two sound chips play through the ColecoVision's sound chip as 5,962 samples a second.
 
-The high scores are saved in `/CLOAK/CLOAK.NV` when you press RESET to go back to the menu. The file is the same as MAME's `nvram/cloak/nvram`, so you can copy it either way.
+The high scores are saved as `cloak.nv` in the same folder as the set when you press RESET to go back to the menu. The file is the same as MAME's `nvram/cloak/nvram`, so you can copy it either way.
 
 ## Credits
 

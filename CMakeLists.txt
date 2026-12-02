@@ -1,7 +1,7 @@
 # cloak (CLOAK.CVP): Atari's 1983 Cloak & Dagger arcade game on the
 # ColecoVision. The cart runs the arcade board (two 6502s, the bitmap and
 # two POKEYs: src/cloak/cl.c, from MAME 0.288) from the user's ROMs on the card
-# (/CLOAK), and clcv sends the picture and the sound to the console as the
+# (NEEDS /ARCADE/cloak.zip), and clcv sends the picture and the sound to the console as the
 # Game Boy kernel's lists. RESET goes back to the menu.
 #
 # The ROMs (120K), the bitmaps (64K) and the code (250K) are more than
@@ -75,5 +75,5 @@ cvsd_use(cloak)
 cvpad_use(cloak)                            # USB game pads: the port is a host
 pico_enable_stdio_usb(cloak 0)
 pico_enable_stdio_uart(cloak 0)
-cvcart_plugin(cloak ID parrotcart.cloak NAME "Cloak & Dagger" VERSION 0.1.8 BY "Parrot Cart"
-              HOME /CLOAK USES usb-host ICON src/cloak/cloak_icon.txt FILE CLOAK.CVP README CART-README.md XIP)
+cvcart_plugin(cloak ID parrotcart.cloak NAME "Cloak & Dagger" VERSION 0.1.9 BY "Parrot Cart"
+              NEEDS /ARCADE/cloak.zip USES usb-host ICON src/cloak/cloak_icon.txt FILE CLOAK.CVP README CART-README.md XIP)
